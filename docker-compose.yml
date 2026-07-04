@@ -1,0 +1,126 @@
+version: '3.8'
+
+services:
+  # MongoDB Database
+  mongodb:
+    image: mongo:7
+    container_name: dashboard-mongodb
+    restart: always
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-securepass123}
+      MONGO_INITDB_DATABASE: business_analytics
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - dashboard-network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: dashboard-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    networks:
+      - dashboard-network
+
+  # Node.js Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: dashboard-backend
+    restart: always
+    ports:
+      - "5001:5001"
+    environment:
+      NODE_ENV: production
+      PORT: 5001
+      MONGODB_URI: mongodb://admin:${MONGO_PASSWORD:-securepass123}@mongodb:27017/business_analytics?authSource=admin
+      REDIS_URL: redis://redis:6379
+      AI_SERVICE_URL: http://ai-service:8000
+      JWT_SECRET: ${JWT_SECRET:-your-super-secret-jwt-key}
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - dashboard-network
+
+  # Python AI/ML Service
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    container_name: dashboard-ai-service
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      MONGODB_URI: mongodb://admin:${MONGO_PASSWORD:-securepass123}@mongodb:27017/business_analytics?authSource=admin
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: tinyllama
+    depends_on:
+      - mongodb
+      - ollama
+    networks:
+      - dashboard-network
+
+  # Ollama LLM Service (TinyLlama)
+  ollama:
+    image: ollama/ollama:latest
+    container_name: dashboard-ollama
+    restart: always
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - dashboard-network
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+
+  # Ollama Model Initializer (pulls TinyLlama on first start)
+  ollama-init:
+    image: curlimages/curl:latest
+    container_name: dashboard-ollama-init
+    depends_on:
+      - ollama
+    networks:
+      - dashboard-network
+    entrypoint: >
+      sh -c "
+        echo 'Waiting for Ollama...';
+        sleep 10;
+        until curl -s http://ollama:11434/api/tags > /dev/null 2>&1; do sleep 5; done;
+        echo 'Pulling TinyLlama model...';
+        curl -s http://ollama:11434/api/pull -d '{\"name\":\"tinyllama\"}';
+        echo 'TinyLlama ready!';
+      "
+    restart: "no"
+
+  # Frontend Dashboard
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: dashboard-frontend
+    restart: always
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - dashboard-network
+
+volumes:
+  mongodb_data:
+  ollama_data:
+
+networks:
+  dashboard-network:
+    driver: bridge
