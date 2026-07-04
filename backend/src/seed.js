@@ -2,7 +2,10 @@ const mongoose = require('mongoose');
 const SalesData = require('./models/SalesData');
 const User = require('./models/User');
 const KPI = require('./models/KPI');
+const Product = require('./models/Product');
 const { generateSalesData, generateKPIData, generateUsers } = require('./data/dummyData');
+const productCatalog = require('./data/productCatalog');
+const redis = require('./config/redis');
 
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://admin:securepass123@localhost:27017/business_analytics?authSource=admin';
 
@@ -18,6 +21,7 @@ async function seed() {
     await SalesData.deleteMany({});
     await User.deleteMany({});
     await KPI.deleteMany({});
+    await Product.deleteMany({});
     console.log('🗑️  Cleared existing data.');
 
     // Create users
@@ -29,7 +33,7 @@ async function seed() {
     }
     console.log(`👥 Created ${users.length} users.`);
 
-    // Generate realistic SME sales data for 365 days, normalized to ₹50 lakh annual revenue.
+    // Generate realistic sales data normalized to ₹50 lakh annual revenue.
     console.log('📊 Generating 1 year of sales data...');
     const salesRecords = generateSalesData();
 
@@ -58,6 +62,11 @@ async function seed() {
     const kpis = await KPI.create(kpisData);
     console.log(`\n📋 Created ${kpis.length} KPI records.`);
 
+    const products = await Product.insertMany(productCatalog);
+    console.log(`\n📦 Created ${products.length} product catalog records.`);
+
+    await clearDashboardCache();
+
     console.log('\n══════════════════════════════════════════════');
     console.log('✅ DATABASE SEEDED SUCCESSFULLY!');
     console.log('══════════════════════════════════════════════');
@@ -76,6 +85,26 @@ async function seed() {
   } catch (error) {
     console.error('❌ Seeding error:', error.message);
     process.exit(1);
+  }
+}
+
+async function clearDashboardCache() {
+  const cachePatterns = ['sales:*', 'kpis:*', 'products:*', 'insights:*', 'llm:*'];
+  let deleted = 0;
+
+  try {
+    for (const pattern of cachePatterns) {
+      const keys = await redis.keys(pattern);
+      if (keys.length) {
+        deleted += await redis.del(...keys);
+      }
+    }
+
+    console.log(`\n🧹 Cleared ${deleted} cached dashboard entries.`);
+  } catch (error) {
+    console.warn(`\n⚠️  Cache clear skipped: ${error.message}`);
+  } finally {
+    redis.disconnect();
   }
 }
 

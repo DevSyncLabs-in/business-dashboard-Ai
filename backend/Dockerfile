@@ -4,11 +4,10 @@ WORKDIR /app
 
 COPY package*.json ./
 
-RUN npm install --omit=dev
+RUN npm install --only=production
 
 COPY src/ ./src/
 
 EXPOSE 5001
 
 CMD ["node", "src/server.js"]
-

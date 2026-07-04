@@ -10,7 +10,7 @@ A full-stack real-time business analytics dashboard built with **Node.js**, **Py
 ┌──────────────┐    ┌──────────────┐    ┌──────────────┐    ┌──────────────┐
 │   Frontend   │───▶│   Backend    │───▶│  AI Service  │───▶│   Ollama     │
 │  (Nginx)     │    │  (Node.js)   │    │  (FastAPI)   │    │ (TinyLlama)  │
-│  Port: 3000  │    │  Port: 5000  │    │  Port: 8000  │    │ Port: 11434  │
+│  Port: 3000  │    │  Port: 5001  │    │  Port: 8000  │    │ Port: 11434  │
 └──────────────┘    └──────┬───────┘    └──────┬───────┘    └──────────────┘
                            │                   │
                     ┌──────┴───────┐    ┌──────┴───────┐
@@ -30,7 +30,7 @@ A full-stack real-time business analytics dashboard built with **Node.js**, **Py
 - **Caching** — Redis for high-performance data retrieval (30-min LLM cache)
 - **WebSocket** — Real-time data updates every 10 seconds
 - **Responsive Design** — Works on desktop and mobile
-- **Auto-Seeding** — 365 days of SME-scale dummy sales data with ₹50 lakh annual revenue
+- **Auto-Seeding** — 2,500+ dummy records seeded on first launch
 
 ## LLM-Powered Insights (Ollama TinyLlama)
 
@@ -71,7 +71,7 @@ On first launch:
 | Service | URL |
 |---------|-----|
 | Dashboard | http://localhost:3000 |
-| Backend API | http://localhost:5000/api |
+| Backend API | http://localhost:5001/api |
 | AI Service (Swagger Docs) | http://localhost:8000/docs |
 | Ollama API | http://localhost:11434 |
 
@@ -185,11 +185,11 @@ business-dashboard/
 ## Dummy Data
 
 Auto-seeded on first startup:
-- 20 products across 5 categories (Electronics, Software, Services, Hardware, Cloud)
+- 20 products across 6 categories (Software Licenses, Data Analytics, AI Solutions, Cloud Services, Mobile Apps, Consulting)
 - 20 client profiles (Enterprise, SMB, Startup segments)
-- 365 days of sales data normalized to ₹50 lakh annual revenue
-- Seasonal patterns, regional distribution (North/South/East/West)
-- Multi-channel sales (Online, Retail, Wholesale, Direct)
+- 365 days of sales data (~2,500+ records) normalized to ₹50 lakh annual revenue
+- Seasonal patterns, regional distribution across Maharashtra, Karnataka, Tamil Nadu, Delhi NCR, Gujarat, and Rajasthan
+- Multi-channel sales (Online, Direct, Partner, Retail)
 
 ## Environment Variables
 

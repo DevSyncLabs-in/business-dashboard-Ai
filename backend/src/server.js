@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
@@ -13,7 +14,8 @@ const autoSeed = require('./autoSeed');
 const authRoutes = require('./routes/auth');
 const analyticsRoutes = require('./routes/analytics');
 const insightsRoutes = require('./routes/insights');
-const productRoutes = require('./routes/products');
+const productsRoutes = require('./routes/products');
+const emailRoutes = require('./routes/email');
 const { authenticate } = require('./middleware/auth');
 
 const app = express();
@@ -52,7 +54,8 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/analytics', authenticate, analyticsRoutes);
 app.use('/api/insights', authenticate, insightsRoutes);
-app.use('/api/products', authenticate, productRoutes);
+app.use('/api/products', authenticate, productsRoutes);
+app.use('/api/email', authenticate, emailRoutes);
 
 // WebSocket connections for real-time data
 io.on('connection', (socket) => {

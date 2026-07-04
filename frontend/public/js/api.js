@@ -33,6 +33,7 @@ const api = {
         try {
             const response = await fetch(`${API_BASE}${endpoint}`, {
                 ...options,
+                cache: 'no-store',
                 headers,
             });
 
@@ -42,11 +43,7 @@ const api = {
                 return null;
             }
 
-            const contentType = response.headers.get('content-type') || '';
-            const data = contentType.includes('application/json')
-                ? await response.json()
-                : { error: response.ok ? 'Unexpected server response' : `Backend unavailable (${response.status})` };
-
+            const data = await response.json();
             if (!response.ok) {
                 throw new Error(data.error || 'Request failed');
             }
@@ -101,5 +98,16 @@ const api = {
 
     async getSummary() {
         return this.request('/insights/summary');
+    },
+
+    async getProductInsights(period = 30) {
+        return this.request(`/insights/product-wise?period=${period}`);
+    },
+
+    async askInsight(question) {
+        return this.request('/insights/llm/insight', {
+            method: 'POST',
+            body: JSON.stringify({ question }),
+        });
     },
 };

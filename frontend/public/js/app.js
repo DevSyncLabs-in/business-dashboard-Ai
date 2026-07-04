@@ -135,6 +135,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overview: 'Dashboard Overview',
             sales: 'Sales Analytics',
             'ai-insights': 'AI-Powered Insights',
+            'product-ai': 'Product AI Insights',
             predictions: 'Revenue Predictions',
             products: 'Product Catalog',
             anomalies: 'Anomaly Detection',
@@ -155,6 +156,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 break;
             case 'ai-insights':
                 await loadInsights();
+                break;
+            case 'product-ai':
+                await loadProductAI(period);
                 break;
             case 'predictions':
                 await loadPredictions();
@@ -332,6 +336,161 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    async function loadProductAI(period) {
+        try {
+            const data = await api.getProductInsights(period);
+            if (!data) return;
+
+            renderProductAISummary(data);
+            renderProductAICharts(data.products || []);
+            renderProductAIRecommendations(data.products || []);
+        } catch (error) {
+            console.error('Error loading product AI insights:', error);
+            const grid = document.getElementById('product-ai-grid');
+            if (grid) {
+                grid.innerHTML = '<p class="error-text">Failed to load product-wise AI insights. Please try again.</p>';
+            }
+        }
+    }
+
+    function renderProductAISummary(data) {
+        const container = document.getElementById('product-ai-summary');
+        const meta = document.getElementById('product-ai-meta');
+        const ollamaSummary = document.getElementById('product-ai-ollama-summary');
+        if (!container) return;
+
+        const summary = data.summary || {};
+        const ai = data.ai || {};
+        const top = summary.topRevenueProduct;
+        const growth = summary.fastestGrowingProduct;
+        const margin = summary.marginLeader;
+
+        if (meta) {
+            const aiLabel = ai.structuredFromOllama
+                ? `Ollama ${ai.model || ''}`
+                : ai.usedOllama
+                    ? `Ollama narrative · fallback cards`
+                    : 'Fallback';
+            meta.innerHTML = `
+                <span>Period: Last ${data.periodDays || periodFilter.value} days</span>
+                <span>AI: ${aiLabel}</span>
+                <span>Generated: ${new Date(data.generatedAt).toLocaleString()}</span>
+            `;
+        }
+
+        container.innerHTML = `
+            <div class="product-ai-summary-card">
+                <span>Portfolio Revenue</span>
+                <strong>₹${formatINR(summary.totalRevenue || 0)}</strong>
+                <small>${summary.activeProducts || 0}/${summary.totalProducts || 0} products active</small>
+            </div>
+            <div class="product-ai-summary-card">
+                <span>Revenue Leader</span>
+                <strong>${top ? top.product : 'N/A'}</strong>
+                <small>${top ? `₹${formatINR(top.revenue)} · ${top.revenueShare}% share` : 'No product data'}</small>
+            </div>
+            <div class="product-ai-summary-card">
+                <span>Fastest Growth</span>
+                <strong>${growth ? growth.product : 'N/A'}</strong>
+                <small>${growth ? `${formatSignedPercent(growth.growthPercent)} vs previous period` : 'Needs previous period data'}</small>
+            </div>
+            <div class="product-ai-summary-card">
+                <span>Margin Leader</span>
+                <strong>${margin ? margin.product : 'N/A'}</strong>
+                <small>${margin ? `${margin.profitMargin}% profit margin` : 'No margin data'}</small>
+            </div>
+        `;
+
+        if (ollamaSummary) {
+            ollamaSummary.textContent = ai.portfolioSummary || '';
+            ollamaSummary.style.display = ai.portfolioSummary ? 'block' : 'none';
+        }
+    }
+
+    function renderProductAICharts(products) {
+        const activeProducts = products.filter(product => product.orders > 0);
+        const topRevenueProducts = activeProducts.slice(0, 10);
+
+        createBarChart('product-ai-revenue-chart', topRevenueProducts, 'product', 'revenue', 'Revenue by Product');
+        createProductMarginChart('product-ai-margin-chart', topRevenueProducts);
+    }
+
+    function createProductMarginChart(canvasId, products) {
+        destroyChart(canvasId);
+        const ctx = document.getElementById(canvasId);
+        if (!ctx) return;
+
+        charts[canvasId] = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: products.map(product => product.product),
+                datasets: [{
+                    label: 'Profit Margin %',
+                    data: products.map(product => product.profitMargin),
+                    backgroundColor: products.map(product => {
+                        if (product.risk === 'high') return chartColors.danger;
+                        if (product.risk === 'medium') return chartColors.warning;
+                        return chartColors.success;
+                    }),
+                    borderRadius: 6,
+                }],
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { callback: value => `${value}%` },
+                    },
+                },
+            },
+        });
+    }
+
+    function renderProductAIRecommendations(products) {
+        const container = document.getElementById('product-ai-grid');
+        if (!container) return;
+
+        if (!products.length) {
+            container.innerHTML = '<p>No product insight data found.</p>';
+            return;
+        }
+
+        container.innerHTML = products.map(product => `
+            <div class="product-ai-card">
+                <div class="product-ai-card-header">
+                    <div>
+                        <h4>${product.product}</h4>
+                        <span class="product-category-tag">${product.category}</span>
+                    </div>
+                    <span class="risk-badge ${product.risk}">${product.risk}</span>
+                </div>
+                <p class="product-ai-insight">${product.insight}</p>
+                <div class="product-ai-metrics">
+                    <div class="product-ai-metric">
+                        <span>Revenue</span>
+                        <strong>₹${formatINR(product.revenue)}</strong>
+                    </div>
+                    <div class="product-ai-metric">
+                        <span>Growth</span>
+                        <strong class="${product.growthPercent >= 0 ? 'metric-up' : 'metric-down'}">${formatSignedPercent(product.growthPercent)}</strong>
+                    </div>
+                    <div class="product-ai-metric">
+                        <span>Margin</span>
+                        <strong>${product.profitMargin}%</strong>
+                    </div>
+                    <div class="product-ai-metric">
+                        <span>Orders</span>
+                        <strong>${product.orders}</strong>
+                    </div>
+                </div>
+                <div class="product-ai-recommendation">${product.recommendation}</div>
+                <div class="product-ai-source">${product.insightSource === 'ollama' ? 'Ollama insight' : 'Fallback insight'}</div>
+            </div>
+        `).join('');
+    }
+
     async function loadPredictions() {
         try {
             const data = await api.getPredictions();
@@ -425,6 +584,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (num >= 10000000) return (num / 10000000).toFixed(2) + ' Cr';
         if (num >= 100000) return (num / 100000).toFixed(2) + ' L';
         return num.toLocaleString('en-IN');
+    }
+
+    function formatSignedPercent(num) {
+        const value = Number(num) || 0;
+        return `${value >= 0 ? '+' : ''}${value.toFixed(1)}%`;
     }
 
     // Generate actionable recommendations based on analysis

@@ -23,6 +23,44 @@ anomaly_detector = AnomalyDetector()
 trend_analyzer = TrendAnalyzer()
 
 
+def build_business_insight_context(user_query: str = ""):
+    """Build the shared data context used for automated and chat-based LLM insights."""
+    trends = trend_analyzer.analyze()
+    summary = trend_analyzer.generate_summary()
+    predictions = predictor.forecast_sales(days=7)
+    anomalies = anomaly_detector.detect()
+
+    summary_metrics = summary.get("metrics", {})
+
+    return {
+        "summary_text": summary.get("summary", ""),
+        "summary": summary_metrics,
+        "total_revenue": summary_metrics.get("revenue", 0),
+        "avg_daily_revenue": (summary_metrics.get("revenue", 0) / 30)
+        if summary_metrics.get("revenue") else 0,
+        "revenue_trend": predictions.get("trend", "stable"),
+        "growth_rate": predictions.get("r2Score", 0) * 100
+        if predictions.get("model") == "LinearRegression" else 0,
+        "total_orders": summary_metrics.get("orders", 0),
+        "avg_order_value": summary_metrics.get("avgOrderValue", 0),
+        "top_category": trends.get("categoryPerformance", [{}])[0].get("_id", "N/A")
+        if trends.get("categoryPerformance") else "N/A",
+        "top_region": trends.get("regionPerformance", [{}])[0].get("_id", "N/A")
+        if trends.get("regionPerformance") else "N/A",
+        "monthly_trends": trends.get("monthlyTrends", []),
+        "category_performance": trends.get("categoryPerformance", []),
+        "region_performance": trends.get("regionPerformance", []),
+        "channel_performance": trends.get("channelPerformance", []),
+        "trend_insights": trends.get("insights", []),
+        "anomaly_count": anomalies.get("anomalyCount", anomalies.get("total_anomalies", 0)),
+        "anomalies": anomalies.get("anomalies", []),
+        "predictions": predictions.get("predictions", []),
+        "prediction_confidence": predictions.get("predictions", [{}])[0].get("confidence", 0)
+        if predictions.get("predictions") else 0,
+        "user_query": user_query.strip(),
+    }
+
+
 @app.get("/health")
 async def health_check():
     llm_health = await llm_service.check_health()
@@ -79,56 +117,46 @@ async def pull_model():
 @app.post("/llm/insight")
 async def generate_llm_insight(data: dict):
     """Generate detailed business insight using TinyLlama LLM"""
-    return await llm_service.generate_business_insight(data)
+    query = str(data.get("question") or data.get("user_query") or "").strip()
+    context = build_business_insight_context(query)
+
+    if isinstance(data.get("context"), dict):
+        context.update(data["context"])
+
+    return await llm_service.generate_business_insight(context)
 
 
 @app.get("/llm/business-insight")
 async def auto_business_insight():
     """Auto-generate business insight from current analytics data"""
-    # Gather context from other services
-    trends = trend_analyzer.analyze()
-    predictions = predictor.forecast_sales(days=7)
-    anomalies = anomaly_detector.detect()
-
-    data_context = {
-        "total_revenue": trends.get("summary", {}).get("total_revenue", 0),
-        "avg_daily_revenue": trends.get("summary", {}).get("avg_daily_revenue", 0),
-        "revenue_trend": trends.get("summary", {}).get("trend_direction", "stable"),
-        "growth_rate": trends.get("summary", {}).get("growth_rate", 0),
-        "total_orders": trends.get("summary", {}).get("total_orders", 0),
-        "avg_order_value": trends.get("summary", {}).get("avg_order_value", 0),
-        "top_category": trends.get("top_categories", [{}])[0].get("category", "N/A")
-        if trends.get("top_categories") else "N/A",
-        "top_region": trends.get("top_regions", [{}])[0].get("region", "N/A")
-        if trends.get("top_regions") else "N/A",
-        "anomaly_count": anomalies.get("total_anomalies", 0),
-        "prediction_confidence": predictions.get("predictions", [{}])[0].get("confidence", 0)
-        if predictions.get("predictions") else 0,
-    }
-
-    return await llm_service.generate_business_insight(data_context)
+    return await llm_service.generate_business_insight(build_business_insight_context())
 
 
 @app.get("/llm/sales-analysis")
 async def llm_sales_analysis():
     """Generate LLM-powered detailed sales analysis"""
     trends = trend_analyzer.analyze()
-    summary = trends.get("summary", {})
-    categories = trends.get("top_categories", [])
-    regions = trends.get("top_regions", [])
+    summary = trend_analyzer.generate_summary().get("metrics", {})
+    categories = trends.get("categoryPerformance", [])
 
     sales_data = {
-        "current_month_revenue": summary.get("total_revenue", 0) / 12,
-        "last_month_revenue": summary.get("total_revenue", 0) / 12 * 0.95,
-        "mom_change": summary.get("growth_rate", 0),
+        "current_month_revenue": summary.get("revenue", 0) / 12,
+        "last_month_revenue": summary.get("revenue", 0) / 12 * 0.95,
+        "mom_change": 0,
         "best_day": "Saturday",
         "worst_day": "Monday",
-        "top_products": [c.get("category", "") for c in categories[:3]],
-        "low_products": [c.get("category", "") for c in categories[-2:]],
+        "top_products": [c.get("_id", "") for c in categories[:3]],
+        "low_products": [c.get("_id", "") for c in categories[-2:]],
         "channels": {"Online": 45, "Retail": 30, "Wholesale": 25},
     }
 
     return await llm_service.generate_sales_analysis(sales_data)
+
+
+@app.post("/llm/product-insights")
+async def llm_product_insights(data: dict):
+    """Generate product-wise AI insights from supplied product metrics."""
+    return await llm_service.generate_product_insights(data)
 
 
 @app.post("/llm/explain-anomaly")
@@ -142,13 +170,13 @@ async def forecast_narrative():
     """Generate narrative explanation of the current forecast"""
     predictions = predictor.forecast_sales(days=7)
     trends = trend_analyzer.analyze()
-    summary = trends.get("summary", {})
+    summary = trend_analyzer.generate_summary().get("metrics", {})
 
     forecast_data = {
         "predictions": predictions.get("predictions", []),
-        "last_7d_avg": summary.get("avg_daily_revenue", 0),
-        "last_30d_avg": summary.get("avg_daily_revenue", 0) * 0.97,
-        "trend": summary.get("trend_direction", "stable"),
+        "last_7d_avg": (summary.get("revenue", 0) / 30) if summary.get("revenue") else 0,
+        "last_30d_avg": (summary.get("revenue", 0) / 30 * 0.97) if summary.get("revenue") else 0,
+        "trend": predictions.get("trend", "stable"),
     }
 
     return await llm_service.generate_forecast_narrative(forecast_data)

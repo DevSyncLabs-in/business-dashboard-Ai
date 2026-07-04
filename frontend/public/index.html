@@ -178,6 +178,13 @@
                             <button id="btn-generate-llm" class="btn-primary" onclick="generateLLMInsight()">Generate Insight</button>
                         </div>
                         <div id="llm-status" class="meta-info"></div>
+                        <div class="llm-chat-panel">
+                            <label for="llm-chat-input" class="llm-chat-label">Ask AI for a focused business insight</label>
+                            <div class="llm-chat-controls">
+                                <textarea id="llm-chat-input" class="llm-chat-input" rows="3" placeholder="Ask about revenue trends, anomalies, forecast risk, top categories, or cost optimization."></textarea>
+                                <button id="btn-ask-llm" class="btn-primary" onclick="askLLMInsight()">Ask AI</button>
+                            </div>
+                        </div>
                         <div id="llm-insight-content" class="llm-response">
                             Click "Generate Insight" to get AI-powered detailed business analysis using the TinyLlama model.
                         </div>
@@ -208,6 +215,36 @@
                         <div class="card">
                             <h3>Growth Trends</h3>
                             <canvas id="growth-chart"></canvas>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Product AI Insights Section -->
+                <section id="section-product-ai" class="section">
+                    <div class="card">
+                        <div class="section-header-row">
+                            <h3>🧠 Product-Wise AI Insights</h3>
+                            <div id="product-ai-meta" class="meta-info"></div>
+                        </div>
+                        <div id="product-ai-summary" class="product-ai-summary-grid">
+                            <p class="loading-text">Analyzing product performance...</p>
+                        </div>
+                        <div id="product-ai-ollama-summary" class="product-ai-ollama-summary"></div>
+                    </div>
+                    <div class="charts-grid">
+                        <div class="card">
+                            <h3>Top Product Revenue</h3>
+                            <canvas id="product-ai-revenue-chart"></canvas>
+                        </div>
+                        <div class="card">
+                            <h3>Product Profit Margin</h3>
+                            <canvas id="product-ai-margin-chart"></canvas>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3>Product Recommendations</h3>
+                        <div id="product-ai-grid" class="product-ai-grid">
+                            <p class="loading-text">Loading product recommendations...</p>
                         </div>
                     </div>
                 </section>

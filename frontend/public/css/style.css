@@ -716,6 +716,231 @@ body {
     margin-bottom: 0;
 }
 
+.llm-chat-panel {
+    margin-bottom: 16px;
+}
+
+.llm-chat-label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.llm-chat-controls {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+}
+
+.llm-chat-input {
+    flex: 1;
+    min-height: 84px;
+    resize: vertical;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font: inherit;
+    line-height: 1.5;
+    color: var(--text-primary);
+    background: #ffffff;
+}
+
+.llm-chat-input:focus {
+    outline: 2px solid rgba(59, 130, 246, 0.18);
+    border-color: var(--primary);
+}
+
+.llm-chat-entry {
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.llm-chat-entry:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.llm-chat-role {
+    display: inline-block;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #93c5fd;
+}
+
+.llm-chat-question {
+    margin-bottom: 12px;
+    color: #f8fafc;
+}
+
+.llm-chat-answer {
+    color: #e2e8f0;
+}
+
+/* ===== Product AI Insights ===== */
+.product-ai-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+}
+
+.product-ai-summary-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 14px;
+    min-height: 96px;
+}
+
+.product-ai-summary-card span {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.product-ai-summary-card strong {
+    display: block;
+    color: var(--text-primary);
+    font-size: 17px;
+    line-height: 1.25;
+    margin-bottom: 6px;
+    word-break: break-word;
+}
+
+.product-ai-summary-card small {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.product-ai-ollama-summary {
+    display: none;
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-left: 3px solid var(--primary);
+    border-radius: 6px;
+    background: #eff6ff;
+    color: #1e3a8a;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.product-ai-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+}
+
+.product-ai-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 16px;
+}
+
+.product-ai-card-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: flex-start;
+    margin-bottom: 10px;
+}
+
+.product-ai-card-header h4 {
+    margin: 0 0 6px;
+    color: var(--text-primary);
+    font-size: 15px;
+    line-height: 1.3;
+}
+
+.risk-badge {
+    flex-shrink: 0;
+    border-radius: 999px;
+    padding: 4px 9px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.risk-badge.low {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.risk-badge.medium {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.risk-badge.high {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.product-ai-insight {
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 0 0 12px;
+}
+
+.product-ai-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.product-ai-metric {
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 10px;
+}
+
+.product-ai-metric span {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 11px;
+    margin-bottom: 3px;
+}
+
+.product-ai-metric strong {
+    color: var(--text-primary);
+    font-size: 14px;
+}
+
+.metric-up {
+    color: #047857 !important;
+}
+
+.metric-down {
+    color: #b91c1c !important;
+}
+
+.product-ai-recommendation {
+    border-left: 3px solid var(--primary);
+    background: #eff6ff;
+    color: #1e3a8a;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.product-ai-source {
+    margin-top: 10px;
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+}
+
 /* ===== Insights ===== */
 .insights-container {
     display: flex;
@@ -1054,6 +1279,14 @@ body {
     }
 
     .llm-card-header .btn-primary {
+        width: 100%;
+    }
+
+    .llm-chat-controls {
+        flex-direction: column;
+    }
+
+    .llm-chat-controls .btn-primary {
         width: 100%;
     }
 

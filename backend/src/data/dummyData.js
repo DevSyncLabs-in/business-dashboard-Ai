@@ -50,8 +50,7 @@ const dummyClients = [
 const regions = ['Maharashtra', 'Karnataka', 'Tamil Nadu', 'Delhi NCR', 'Gujarat', 'Rajasthan'];
 const channels = ['Online', 'Direct', 'Partner', 'Retail'];
 const segments = ['Enterprise', 'SMB', 'Startup', 'Individual'];
-const TARGET_ANNUAL_REVENUE = 5000000; // ₹50 lakh yearly revenue
-const ANNUAL_SALES_DAYS = 365;
+const TARGET_ANNUAL_REVENUE = 5000000; // ₹50 lakh
 
 // Seasonal multipliers (simulate real business patterns)
 const monthlyMultipliers = {
@@ -84,7 +83,7 @@ function generateSalesData() {
   const records = [];
   const now = new Date();
 
-  for (let dayOffset = ANNUAL_SALES_DAYS - 1; dayOffset >= 0; dayOffset--) {
+  for (let dayOffset = 364; dayOffset >= 0; dayOffset--) {
     const date = new Date(now);
     date.setDate(date.getDate() - dayOffset);
     date.setHours(0, 0, 0, 0);
@@ -94,9 +93,9 @@ function generateSalesData() {
     const monthMult = monthlyMultipliers[month];
     const dayMult = dayMultipliers[dayOfWeek];
 
-    // SME-scale sales volume: mostly 1 order per day, with occasional extra weekday deals.
-    const extraOrderChance = Math.min(0.75, 0.18 * monthMult * dayMult);
-    const dailyOrders = 1 + (Math.random() < extraOrderChance ? 1 : 0);
+    // Base orders per day: 5-15, modified by multipliers
+    const baseOrders = Math.floor(8 * monthMult * dayMult);
+    const dailyOrders = Math.max(1, baseOrders + Math.floor(Math.random() * 5) - 2);
 
     for (let i = 0; i < dailyOrders; i++) {
       const product = dummyProducts[Math.floor(Math.random() * dummyProducts.length)];
@@ -132,80 +131,82 @@ function generateSalesData() {
     }
   }
 
-  normalizeAnnualRevenue(records, TARGET_ANNUAL_REVENUE);
-  return records;
+  return normalizeAnnualRevenue(records, TARGET_ANNUAL_REVENUE);
 }
 
 function normalizeAnnualRevenue(records, targetRevenue) {
   const currentRevenue = records.reduce((sum, record) => sum + record.revenue, 0);
-  if (!records.length || !currentRevenue) return;
+  if (!records.length || !currentRevenue) return records;
 
   const scale = targetRevenue / currentRevenue;
-  records.forEach((record) => {
+  let normalizedRevenue = 0;
+
+  records.forEach(record => {
     record.revenue = Math.max(1, Math.round(record.revenue * scale));
-    record.cost = Math.max(1, Math.round(record.cost * scale));
-    if (record.cost >= record.revenue) {
-      record.cost = Math.max(1, record.revenue - 1);
-    }
+    record.cost = Math.max(0, Math.min(record.revenue - 1, Math.round(record.cost * scale)));
     record.profit = record.revenue - record.cost;
+    normalizedRevenue += record.revenue;
   });
 
-  let delta = targetRevenue - records.reduce((sum, record) => sum + record.revenue, 0);
-  let index = 0;
-  while (delta !== 0 && records.length) {
-    const record = records[index % records.length];
-    if (delta > 0) {
-      record.revenue += 1;
-      record.profit += 1;
-      delta -= 1;
-    } else if (record.revenue - 1 > record.cost) {
-      record.revenue -= 1;
-      record.profit -= 1;
-      delta += 1;
+  let remainingAdjustment = targetRevenue - normalizedRevenue;
+  for (let i = records.length - 1; i >= 0 && remainingAdjustment !== 0; i--) {
+    const record = records[i];
+    const adjustment = remainingAdjustment > 0
+      ? remainingAdjustment
+      : -Math.min(Math.abs(remainingAdjustment), record.revenue - 1);
+
+    if (!adjustment) continue;
+
+    record.revenue += adjustment;
+    if (record.cost >= record.revenue) {
+      record.cost = Math.max(0, record.revenue - 1);
     }
-    index += 1;
+    record.profit = record.revenue - record.cost;
+    remainingAdjustment -= adjustment;
   }
+
+  return records;
 }
 
 function generateKPIData() {
   return [
     {
       name: 'Monthly Revenue',
-      value: 420000,
-      previousValue: 395000,
+      value: 425000,
+      previousValue: 390000,
       unit: '₹',
       trend: 'up',
-      changePercent: 6.3,
+      changePercent: 9.0,
       category: 'Financial',
       date: new Date(),
     },
     {
       name: 'Net Profit',
-      value: 185000,
-      previousValue: 166000,
+      value: 195000,
+      previousValue: 174000,
       unit: '₹',
       trend: 'up',
-      changePercent: 11.4,
+      changePercent: 12.1,
       category: 'Financial',
       date: new Date(),
     },
     {
       name: 'Active Clients',
       value: 32,
-      previousValue: 28,
+      previousValue: 29,
       unit: '',
       trend: 'up',
-      changePercent: 14.3,
+      changePercent: 10.3,
       category: 'Business',
       date: new Date(),
     },
     {
       name: 'Projects Delivered',
-      value: 18,
-      previousValue: 15,
+      value: 14,
+      previousValue: 12,
       unit: '',
       trend: 'up',
-      changePercent: 20.0,
+      changePercent: 16.7,
       category: 'Operations',
       date: new Date(),
     },
